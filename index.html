@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Live Pencil Sketch Camera</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { text-align:center; font-family: Arial; background:#111; color:white; }
+    canvas { width: 95%; max-width: 500px; margin-top: 10px; }
+    button { padding:10px 20px; font-size:16px; margin-top:10px; }
+  </style>
+</head>
+<body>
+
+<h2>You Are a Pencil Sketch ✏️</h2>
+<button onclick="startCamera()">Start Camera</button>
+<br>
+<video id="video" autoplay playsinline style="display:none;"></video>
+<canvas id="canvas"></canvas>
+
+<script>
+let video = document.getElementById('video');
+let canvas = document.getElementById('canvas');
+let ctx = canvas.getContext('2d');
+
+function startCamera() {
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+    .then(stream => {
+      video.srcObject = stream;
+      video.play();
+      requestAnimationFrame(drawSketch);
+    })
+    .catch(err => alert("Camera access denied!"));
+}
+
+function drawSketch() {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  let frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  let data = frame.data;
+
+  for (let i = 0; i < data.length; i += 4) {
+    let gray = (data[i] + data[i+1] + data[i+2]) / 3;
+    let edge = Math.abs(gray - 128) * 2; 
+    let sketch = 255 - edge;
+    data[i] = data[i+1] = data[i+2] = sketch;
+  }
+
+  ctx.putImageData(frame, 0, 0);
+  requestAnimationFrame(drawSketch);
+}
+</script>
+
+</body>
+</html>
